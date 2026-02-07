@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQI Monitor | Air Quality Prediction & Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <style>
+        
+        :root {
+            
+            --aqi-good: #00E400; 
+            --aqi-moderate: #FFFF00; 
+            --aqi-sensitive: #FF7E00; 
+            --aqi-unhealthy: #FF0000; 
+            --aqi-very-unhealthy: #8F3F97; 
+            --aqi-hazardous: #795548; 
+
+            /* Light Mode Defaults */
+            --bg-color: #f4f7f6; 
+            --text-color: #1f2937;
+            --nav-bg: #111827; 
+            --nav-text: #f9fafb;
+            --glass-bg: rgba(255, 255, 255, 0.4); 
+            --glass-border: rgba(255, 255, 255, 0.6);
+        }
+
+        .dark {
+            /* Dark Mode Overrides */
+            --bg-color: #111827;
+            --text-color: #f9fafb;
+            --nav-bg: #111827; 
+            --nav-text: #f9fafb;
+            --glass-bg: rgba(17, 24, 39, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Glassmorphism Base Card */
+        .glass-card {
+            background-color: var(--glass-bg);
+            backdrop-filter: blur(16px); 
+            border: 1px solid var(--glass-border);
+            border-radius: 2rem; 
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); 
+            transition: all 0.3s ease-in-out;
+        }
+
+      
+        #navbar {
+            background-color: var(--nav-bg);
+            color: var(--nav-text);
+        }
+        .nav-link {
+            font-size: 1.25rem; 
+            padding: 0.5rem 0.75rem; 
+            transition: color 0.3s;
+            font-weight: 400; 
+            color: var(--nav-text);
+        }
+        .nav-link:hover {
+            color: #0ea5e9; 
+        }
+        .logo-text {
+             margin-left: 0.5rem;
+             font-size: 2.5rem; 
+             color: #f9fafb; 
+        }
+
+        
+        .signup-btn-solid {
+            background-color: #436cf4; 
+            color: white;
+            font-weight: bold;
+            padding: 0.65rem 1.25rem; 
+            border-radius: 0.5rem;
+            transition: background-color 0.2s, transform 0.2s;
+            margin-left: 1rem; 
+        }
+        .signup-btn-solid:hover {
+            background-color: #3158e0;
+            transform: translateY(-1px);
+        }
+
+      
+        .modal-input {
+            background-color: #1f2937 !important; 
+            color: white !important;
+            border-color: #4b5563 !important;
+        }
+
+        
+        .hero-gradient {
+            background-image: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); 
+            background-size: cover; 
+            background-position: center;
+        }
+        .dark .hero-gradient {
+             background-image: linear-gradient(135deg, #09203f 0%, #1e3a8a 100%);
+        }
+        
+       
+        .neon-glow {
+            text-shadow: 0 0 5px #06b6d4, 0 0 10px #0ea5e9;
+        }
+
+       
+        .footer-gradient {
+            background-color: #1e3a8a; 
+            color: white; 
+        }
+        .dark .footer-gradient {
+            background-color: #0f172a; 
+            color: #f9fafb; 
+        }
+
+      
+        .aqi-good { background-color: var(--aqi-good); }
+        .aqi-moderate { background-color: var(--aqi-moderate); }
+        .aqi-sensitive { background-color: var(--aqi-sensitive); }
+        .aqi-unhealthy { background-color: var(--aqi-unhealthy); }
+        .aqi-very-unhealthy { background-color: var(--aqi-very-unhealthy); }
+        .aqi-hazardous { background-color: var(--aqi-hazardous); }
+
+        
+        .geolocation-btn {
+            background-color: white;
+            border: 2px solid #ccc;
+            color: #1f2937;
+            transition: all 0.2s;
+            padding: 1rem 1rem; 
+            line-height: 1.2;
+            flex-direction: column; 
+            font-size: 1.1rem;
+        }
+        .geolocation-btn:hover {
+            border-color: #0ea5e9;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .check-aqi-btn {
+            background-image: linear-gradient(90deg, #81e6e9 0%, #4dd0e1 100%);
+            color: #1f2937;
+            font-weight: bold;
+            font-size: 1.5rem;
+            padding: 1.25rem 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        .check-aqi-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body id="top" class="bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300">
+
+<script>
+    tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {
+                colors: {
+                    'aqi-good': 'var(--aqi-good)', 'aqi-moderate': 'var(--aqi-moderate)', 'aqi-sensitive': 'var(--aqi-sensitive)',
+                    'aqi-unhealthy': 'var(--aqi-unhealthy)', 'aqi-very-unhealthy': 'var(--aqi-very-unhealthy)', 'aqi-hazardous': 'var(--aqi-hazardous)',
+                }
+            }
+        }
+    }
+</script>
+
+<nav id="navbar" class="sticky top-0 z-50 transition-all duration-300 ease-in-out py-4 border-b border-gray-700/50">
+    <div class="container mx-auto px-10 flex items-center max-w-8xl">
+        
+        <a href="#home" class="flex items-center space-x-3 transition-colors duration-300">
+            <span class="logo-style">🌬️</span>
+            <span class="font-extrabold tracking-tight logo-text leading-none">AQI Monitor</span>
+        </a>
+
+        <div class="hidden lg:flex space-x-10 items-center mx-auto">
+            <a href="#home" class="nav-link">Home</a>
+            <a href="#prediction" class="nav-link">Prediction</a>
+            <a href="#about" class="nav-link">About AQI</a>
+            <a href="#forecast" class="nav-link">Forecast</a>
+            <a href="#prevention" class="nav-link">Prevention</a>
+            <a href="#contact" class="nav-link">Contact</a>
+        </div>
+
+        <div class="flex items-center space-x-4">
+            <button id="darkModeToggle" class="p-3 rounded-full hover:bg-gray-700 transition duration-300 focus:outline-none text-xl" aria-label="Toggle Dark Mode">
+                <span id="sunIcon" class="hidden">🌞</span>
+                <span id="moonIcon" class="text-3xl">🌚</span>
+            </button>
+
+            <div id="authContainer" class="flex items-center space-x-3">
+                </div>
+        </div>
+    </div>
+</nav>
+
+<div id="authModal" class="fixed inset-0 bg-black bg-opacity-70 z-[100] hidden justify-center items-center p-4 transition-opacity duration-300" onclick="if(event.target.id === 'authModal') toggleModal('authModal', false)">
+    <div class="glass-modal w-full max-w-lg p-12 rounded-3xl shadow-3xl transition-all duration-500 transform scale-95 opacity-0 text-white dark:text-gray-100" id="authModalContent">
+        <h2 id="modalTitle" class="text-5xl font-bold text-center mb-10 bg-clip-text text-transparent neon-glow text-sky-400">Login</h2>
+
+        <div class="flex justify-center mb-10">
+            <button id="modalToggleLogin" class="px-8 py-4 rounded-l-full font-semibold transition duration-300 bg-sky-500 text-white shadow-md text-2xl">Login</button>
+            <button id="modalToggleSignup" class="px-8 py-4 rounded-r-full font-semibold transition duration-300 bg-gray-700 text-gray-200 hover:bg-teal-500 hover:text-white text-2xl">Sign Up</button>
+        </div>
+
+        <form id="authForm" class="space-y-8">
+            <div id="nameGroup" class="hidden">
+                <label for="name" class="block mb-2 font-medium text-xl">Name</label>
+                <input type="text" id="name" class="w-full p-5 rounded-xl modal-input focus:ring-sky-500 focus:border-sky-500 transition duration-300 placeholder-gray-400" required>
+            </div>
+
+            <div>
+                <label for="email" class="block mb-2 font-medium text-xl">Email</label>
+                <input type="email" id="email" class="w-full p-5 rounded-xl modal-input focus:ring-sky-500 focus:border-sky-500 transition duration-300 placeholder-gray-400" required>
+            </div>
+
+            <div>
+                <label for="password" class="block mb-2 font-medium text-xl">Password</label>
+                <input type="password" id="password" class="w-full p-5 rounded-xl modal-input focus:ring-sky-500 focus:border-sky-500 transition duration-300 placeholder-gray-400" required>
+            </div>
+
+            <button type="submit" id="modalSubmitBtn" class="w-full py-6 mt-10 bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-500 hover:to-teal-500 text-white font-bold rounded-xl shadow-lg transition duration-300 text-2xl">
+                Login
+            </button>
+        </form>
+
+        <p id="authMessage" class="text-center mt-6 text-lg text-red-400 hidden"></p>
+    </div>
+</div>
+
+<main>
+
+<section id="home" class="hero-gradient min-h-screen flex items-center justify-center text-center p-10">
+    <div class="container mx-auto max-w-7xl">
+        <div data-aos="fade-up" class="max-w-6xl mx-auto text-white">
+            <h1 class="text-8xl md:text-[6.5rem] font-extrabold mb-10 leading-tight drop-shadow-lg">
+                Air Quality Prediction & Monitoring System
+            </h1>
+            <p class="text-3xl md:text-4xl mb-16 opacity-95">
+                Breathe easy with accurate, real-time AQI forecasts for your city. Your health starts with clean air.
+            </p>
+            <a href="#prediction" class="px-14 py-7 bg-white text-teal-600 text-3xl font-bold rounded-full shadow-2xl hover:bg-gray-100 transition duration-300 transform hover:scale-105 inline-block">
+                Check AQI Now &nbsp; →
+            </a>
+        </div>
+    </div>
+</section>
+
+<section id="prediction" class="py-32 md:py-48 container mx-auto px-10 max-w-7xl">
+    <div class="max-w-4xl mx-auto text-center mb-20">
+        <h2 class="text-6xl font-extrabold mb-5 text-gray-800 dark:text-gray-100 drop-shadow-md">
+            City Air Quality Prediction
+        </h2>
+        <p class="text-3xl opacity-80 text-gray-700 dark:text-gray-300">
+            Select a city or use your location to retrieve the latest Air Quality Index (AQI) data.
+        </p>
+    </div>
+
+    <div class="max-w-4xl mx-auto">
+        <div class="prediction-card-glass p-12 rounded-3xl shadow-2xl border border-blue-200 dark:border-blue-900 mb-20 transition duration-500 hover:shadow-3xl">
+            
+            <div class="flex flex-col md:flex-row items-stretch justify-center gap-4 md:gap-6">
+                
+                <select id="citySelect" class="w-full md:w-1/3 p-5 text-2xl rounded-xl border-2 border-gray-300 dark:bg-gray-700 focus:outline-none input-field-glow transition duration-300 text-gray-800 dark:text-gray-100">
+                    <option value="" disabled selected>Select a City</option>
+                    </select>
+                
+                <button id="checkAqiBtn" class="w-full md:w-1/4 check-aqi-btn rounded-xl shadow-md transition duration-300 disabled:opacity-50">
+                    Check AQI
+                </button>
+
+                <button id="useLocationBtn" class="w-full md:w-1/3 flex items-center justify-center space-x-0 rounded-xl shadow-lg transition duration-300 geolocation-btn">
+                    <span class="text-3xl" style="margin-bottom: 2px;">📍</span>
+                    <span class="font-bold">Use My Location</span>
+                </button>
+            </div>
+            
+            <p id="geolocationStatus" class="mt-4 text-center text-xl hidden"></p>
+        </div>
+        
+        <div id="aqiResult" class="hidden mt-10">
+            <div id="aqiCard" class="aqi-card-base rounded-3xl shadow-2xl p-14 mb-14 text-center transition-all duration-700 ease-in-out transform hover:scale-[1.01] hover:shadow-3xl">
+                <p id="aqiCity" class="text-4xl font-medium">City Name</p>
+                <p id="aqiValue" class="text-9xl font-extrabold my-10 neon-glow">--</p>
+                <p id="aqiStatus" class="text-6xl font-semibold">Status</p>
+                <p id="aqiRange" class="mt-4 text-2xl opacity-90"></p>
+            </div>
+
+            <div class="glass-card p-12 mt-16">
+                <h4 class="text-4xl font-bold mb-10">Detailed Pollutants</h4>
+                <div id="parameterTable" class="grid grid-cols-2 md:grid-cols-3 gap-10">
+                    </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="forecast" class="py-32 md:py-48 px-10">
+    <div class="container mx-auto max-w-7xl">
+        <h2 class="text-6xl font-bold text-center mb-20">🗓️ 7-Day AQI Forecast</h2>
+
+        <div class="glass-card p-12 md:p-16">
+            <div class="h-[550px] md:h-[700px]">
+                <canvas id="aqiForecastChart"></canvas>
+            </div>
+
+            <div class="mt-20 grid grid-cols-1 sm:grid-cols-3 gap-10">
+                <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl">
+                    <p class="text-2xl opacity-80 mb-2">Min AQI</p>
+                    <p id="minAqi" class="text-6xl font-bold text-sky-500 neon-glow">--</p>
+                </div>
+                <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl">
+                    <p class="text-2xl opacity-80 mb-2">Max AQI</p>
+                    <p id="maxAqi" class="text-6xl font-bold text-red-500 neon-glow">--</p>
+                </div>
+                <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl">
+                    <p class="text-2xl opacity-80 mb-2">Average AQI</p>
+                    <p id="avgAqi" class="text-6xl font-bold text-teal-500 neon-glow">--</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="about" class="py-32 md:py-48 container mx-auto px-10 max-w-7xl">
+    <h2 class="text-6xl font-bold text-center mb-20">💡 What is AQI?</h2>
+
+    <div class="grid md:grid-cols-3 gap-14">
+
+        <div class="glass-card p-12 transition duration-500 transform hover:-translate-y-2" data-aos="fade-right">
+            <p class="text-7xl mb-6">🔢</p>
+            <h3 class="text-4xl font-bold mb-4">Air Quality Index (AQI)</h3>
+            <p class="opacity-80 text-2xl">
+                The **AQI is a yardstick** running from 0 to 500. A higher value means higher pollution. An AQI of **50 or below** represents safe, good air quality, while anything above 150 requires protective action.
+            </p>
+        </div>
+
+        <div class="glass-card p-12 transition duration-500 transform hover:-translate-y-2 delay-100" data-aos="fade-up">
+            <p class="text-7xl mb-6">❤️</p>
+            <h3 class="text-4xl font-bold mb-4">Health and Safety</h3>
+            <p class="opacity-80 text-2xl">
+                Monitoring AQI helps citizens understand how local air quality affects their **long-term health**. It allows vulnerable groups (like the elderly or asthmatics) to take **immediate preventative action**.
+            </p>
+        </div>
+
+        <div class="glass-card p-12 transition duration-500 transform hover:-translate-y-2 delay-200" data-aos="fade-left">
+            <p class="text-7xl mb-6">🧪</p>
+            <h3 class="text-4xl font-bold mb-4">Key Pollutants</h3>
+            <p class="opacity-80 text-2xl">
+                The index uses five major pollutants: **PM2.5, PM10, CO, SO₂, NO₂, and O₃**. The **worst-performing pollutant** on any given day sets the overall AQI value for that location.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section id="prevention" class="py-32 md:py-48 px-10">
+    <div class="container mx-auto max-w-7xl">
+        <h2 class="text-6xl font-bold text-center mb-20">🩺 Prevention & Health Tips</h2>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-12">
+            <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-sky-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="0">
+                <p class="text-8xl mb-6">😷</p>
+                <h4 class="text-3xl font-semibold mb-3">Wear an N95 Mask</h4>
+                <p class="text-xl opacity-80">Use certified **N95 or P100 masks** outdoors when AQI is Unhealthy (150+) or worse.</p>
+            </div>
+            <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-teal-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="100">
+                <p class="text-8xl mb-6">🚫</p>
+                <h4 class="text-3xl font-semibold mb-3">Limit Outdoor Activity</h4>
+                <p class="text-xl opacity-80">Avoid strenuous outdoor exercises when pollution levels are high, especially during peak traffic hours.</p>
+            </div>
+            <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-indigo-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="200">
+                <p class="text-8xl mb-6">🏠</p>
+                <h4 class="text-3xl font-semibold mb-3">Use Air Purifiers</h4>
+                <p class="text-xl opacity-80">Keep windows closed and run **HEPA filter** air purifiers indoors to maintain clean indoor air quality.</p>
+            </div>
+            <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-pink-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="300">
+                <p class="text-8xl mb-6">💧</p>
+                <h4 class="text-3xl font-semibold mb-3">Stay Hydrated</h4>
+                <p class="text-xl opacity-80">Drink plenty of water to help your body naturally **flush out toxins** and reduce respiratory irritation.</p>
+            </div>
+             <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-yellow-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="400">
+                <p class="text-8xl mb-6">🍎</p>
+                <h4 class="text-3xl font-semibold mb-3">Eat Healthy</h4>
+                <p class="text-xl opacity-80">Consume antioxidants (fruits and vegetables) to boost immunity and fight free radicals.</p>
+            </div>
+             <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-green-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="500">
+                <p class="text-8xl mb-6">🏃</p>
+                <h4 class="text-3xl font-semibold mb-3">Avoid Strenuous Exercise</h4>
+                <p class="text-xl opacity-80">Refrain from intense physical activity outdoors when the AQI is high, especially for sensitive groups.</p>
+            </div>
+            <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-purple-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="600">
+                <p class="text-8xl mb-6">📈</p>
+                <h4 class="text-3xl font-semibold mb-3">Monitor Local AQI</h4>
+                <p class="text-xl opacity-80">Regularly check local air quality forecasts to plan your outdoor activities accordingly.</p>
+            </div>
+            <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-orange-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="700">
+                <p class="text-8xl mb-6">🚗</p>
+                <h4 class="text-3xl font-semibold mb-3">Travel Smart</h4>
+                <p class="text-xl opacity-80">Avoid commuting during peak pollution hours or using high-traffic routes if possible.</p>
+            </div>
+            <div class="glass-card p-10 text-center transition duration-300 hover:shadow-xl hover:scale-105 bg-gradient-to-br from-white to-blue-100 dark:from-gray-700 dark:to-gray-900" data-aos="zoom-in" data-aos-delay="800">
+                <p class="text-8xl mb-6">🌿</p>
+                <h4 class="text-3xl font-semibold mb-3">Indoor Plants</h4>
+                <p class="text-xl opacity-80">Introduce air-purifying plants (e.g., Snake Plant, Pothos) to naturally filter indoor air.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="contact" class="py-32 md:py-48 container mx-auto px-10 max-w-7xl">
+    <h2 class="text-6xl font-bold text-center mb-20">📝 Contact & Feedback</h2>
+
+    <div class="max-w-xl mx-auto glass-card p-12 md:p-16">
+        <form class="space-y-10">
+            <div>
+                <label for="cname" class="block mb-3 font-medium text-2xl">Your Name</label>
+                <input type="text" id="cname" class="w-full p-5 text-2xl rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 focus:ring-sky-500 focus:border-sky-500 transition duration-300" required>
+            </div>
+            <div>
+                <label for="cemail" class="block mb-3 font-medium text-2xl">Your Email</label>
+                <input type="email" id="cemail" class="w-full p-5 text-2xl rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 focus:ring-sky-500 focus:border-sky-500 transition duration-300" required>
+            </div>
+            <div>
+                <label for="cmessage" class="block mb-3 font-medium text-2xl">Message / Feedback</label>
+                <textarea id="cmessage" rows="6" class="w-full p-5 text-2xl rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 focus:ring-sky-500 focus:border-sky-500 transition duration-300" required></textarea>
+            </div>
+            <button type="submit" class="w-full py-6 mt-12 text-3xl bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xl transition duration-300 transform hover:scale-[1.01]">
+                Submit Feedback
+            </button>
+        </form>
+
+        <div class="flex justify-center space-x-12 mt-16">
+            <a href="#" class="text-6xl hover:text-sky-500 transition duration-300" aria-label="Instagram">📸</a>
+            <a href="#" class="text-6xl hover:text-sky-500 transition duration-300" aria-label="GitHub">💻</a>
+            <a href="#" class="text-6xl hover:text-sky-500 transition duration-300" aria-label="LinkedIn">💼</a>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<footer class="footer-gradient py-20 text-white">
+    <div class="container mx-auto px-10 text-center max-w-7xl">
+        <h3 class="text-5xl font-extrabold mb-10 drop-shadow-md">AQI Monitor: Breathe Better. Live Healthier.</h3>
+        
+        <div class="flex flex-wrap justify-center gap-x-16 gap-y-6 text-2xl font-medium mb-12">
+            <a href="#about" class="hover:text-blue-200 transition duration-300">About AQI</a>
+            <a href="#prevention" class="hover:text-blue-200 transition duration-300">Health Tips</a>
+            <a href="#forecast" class="hover:text-blue-200 transition duration-300">7-Day Forecast</a>
+            <a href="#contact" class="hover:text-blue-200 transition duration-300">Contact Us</a>
+        </div>
+
+        <div class="flex justify-center space-x-10 mb-12">
+            <a href="#" class="text-5xl hover:scale-110 transform transition-transform duration-200" aria-label="Instagram">📸</a>
+            <a href="#" class="text-5xl hover:scale-110 transform transition-transform duration-200" aria-label="GitHub">💻</a>
+            <a href="#" class="text-5xl hover:scale-110 transform transition-transform duration-200" aria-label="LinkedIn">💼</a>
+        </div>
+
+        <p class="mt-8 text-xl opacity-80">&copy; 2025 AQI Monitor. All rights reserved. | <a href="#top" class="hover:underline hover:text-blue-200 transition duration-300">Back to Top</a></p>
+    </div>
+</footer>
+
+<script>
+  
+    const API_BASE_URL = 'http://127.0.0.1:5000/api'; 
+    const PREDICT_URL = 'http://127.0.0.1:5000/predict'; 
+
+    const pollutantIcons = {
+        "PM2.5": "💨", "PM10": "🌫️", "CO": "♨️", "NO₂": "🧪", "SO₂": "🏭", "O₃": "☀️"
+    };
+
+    function getAqiColorClass(aqiValue) {
+        if (aqiValue <= 50) return { className: 'aqi-good', color: '#00E400', status: 'Good' };
+        if (aqiValue <= 100) return { className: 'aqi-moderate', color: '#FFFF00', status: 'Moderate' };
+        if (aqiValue <= 150) return { className: 'aqi-sensitive', color: '#FF7E00', status: 'Unhealthy for Sensitive' };
+        if (aqiValue <= 200) return { className: 'aqi-unhealthy', color: '#FF0000', status: 'Unhealthy' };
+        if (aqiValue <= 300) return { className: 'aqi-very-unhealthy', color: '#8F3F97', status: 'Very Unhealthy' };
+        return { className: 'aqi-hazardous', color: '#795548', status: 'Hazardous' };
+    }
+
+  
+    const htmlEl = document.documentElement;
+    const navbar = document.getElementById('navbar');
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    const sunIcon = document.getElementById('sunIcon');
+    const moonIcon = document.getElementById('moonIcon');
+    const authContainer = document.getElementById('authContainer');
+    const aqiResult = document.getElementById('aqiResult');
+    const checkAqiBtn = document.getElementById('checkAqiBtn');
+    const citySelect = document.getElementById('citySelect');
+    const geolocationStatus = document.getElementById('geolocationStatus');
+    const useLocationBtn = document.getElementById('useLocationBtn');
+    
+    let isLoginMode = true; 
+    const modalToggleLogin = document.getElementById('modalToggleLogin');
+    const modalToggleSignup = document.getElementById('modalToggleSignup');
+    const modalTitle = document.getElementById('modalTitle');
+    const nameGroup = document.getElementById('nameGroup');
+    const modalSubmitBtn = document.getElementById('modalSubmitBtn');
+
+
+    // 1. Dark Mode Toggle
+    function applyTheme(theme) {
+        if (theme === 'dark') {
+            htmlEl.classList.add('dark');
+            sunIcon.classList.add('hidden');
+            moonIcon.classList.remove('hidden');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            htmlEl.classList.remove('dark');
+            sunIcon.classList.remove('hidden');
+            moonIcon.classList.add('hidden');
+            localStorage.setItem('theme', 'light');
+        }
+        if (window.aqiChart) {
+             renderForecastChart(window.lastForecastData || [100, 110, 120, 115, 105, 95, 85]);
+        }
+    }
+    darkModeToggle.addEventListener('click', () => {
+        applyTheme(htmlEl.classList.contains('dark') ? 'light' : 'dark');
+    });
+    const userPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const initialTheme = localStorage.getItem('theme') || (userPrefersDark ? 'dark' : 'light');
+    applyTheme(initialTheme);
+
+
+    
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 50) {
+            navbar.classList.add('glass-card');
+            navbar.classList.add('py-5');
+            navbar.classList.remove('py-4');
+        } else {
+            navbar.classList.remove('glass-card');
+            navbar.classList.remove('py-5');
+            navbar.classList.add('py-4');
+        }
+    });
+
+   
+    function toggleModal(modalId, show, initialMode = 'login') {
+        const modal = document.getElementById(modalId);
+        const content = document.getElementById(modalId + 'Content');
+        
+        if (show) {
+            setAuthMode(initialMode === 'login'); 
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.classList.add('opacity-100');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        } else {
+            modal.classList.remove('opacity-100');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.getElementById('authMessage').classList.add('hidden');
+            }, 300);
+        }
+    }
+    
+    function setAuthMode(isLogin) {
+        isLoginMode = isLogin;
+        modalTitle.textContent = isLogin ? 'Login' : 'Sign Up';
+        modalSubmitBtn.textContent = isLogin ? 'Login' : 'Sign Up';
+        nameGroup.classList.toggle('hidden', isLogin);
+        document.getElementById('name').required = !isLogin;
+        
+        modalToggleLogin.classList.toggle('bg-sky-500', isLogin);
+        modalToggleLogin.classList.toggle('text-white', isLogin);
+        modalToggleLogin.classList.toggle('bg-gray-700', !isLogin);
+        modalToggleLogin.classList.toggle('text-gray-200', !isLogin);
+
+        modalToggleSignup.classList.toggle('bg-sky-500', !isLogin);
+        modalToggleSignup.classList.toggle('text-white', !isLogin);
+        modalToggleSignup.classList.toggle('bg-gray-700', isLogin);
+        modalToggleSignup.classList.toggle('text-gray-200', isLogin);
+    }
+    modalToggleLogin.addEventListener('click', () => setAuthMode(true));
+    modalToggleSignup.addEventListener('click', () => setAuthMode(false));
+    
+    document.getElementById('authForm').addEventListener('submit', (e) => {
+        e.preventDefault(); 
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const authMessage = document.getElementById('authMessage');
+        authMessage.classList.add('hidden');
+        authMessage.textContent = '';
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+
+        if (isLoginMode) {
+            const user = users.find(u => u.email === email && u.password === password);
+            if (user) {
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                authMessage.textContent = `Login successful. Welcome, ${user.name}!`;
+                authMessage.classList.remove('text-red-400');
+                authMessage.classList.add('text-green-400');
+                onLoginSuccess(user.name);
+            } else {
+                authMessage.textContent = 'Invalid email or password.';
+                authMessage.classList.add('text-red-400');
+            }
+        } else {
+            const name = document.getElementById('name').value;
+            if (users.find(u => u.email === email)) {
+                authMessage.textContent = 'User already exists with this email.';
+                authMessage.classList.add('text-red-400');
+            } else {
+                const newUser = { name, email, password };
+                users.push(newUser);
+                localStorage.setItem('users', JSON.stringify(newUser));
+                localStorage.setItem('currentUser', JSON.stringify(newUser));
+                authMessage.textContent = `Sign Up successful. Welcome, ${name}!`;
+                authMessage.classList.remove('text-red-400');
+                authMessage.classList.add('text-green-400');
+                onLoginSuccess(name);
+            }
+        }
+        authMessage.classList.remove('hidden');
+    });
+
+    function onLoginSuccess(userName) { 
+        setTimeout(() => {
+            toggleModal('authModal', false);
+            updateAuthButton(userName);
+            document.getElementById('prediction').scrollIntoView({ behavior: 'smooth' });
+        }, 1500);
+    }
+    function logout() { 
+        localStorage.removeItem('currentUser');
+        updateAuthButton(null);
+        document.getElementById('top').scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    function updateAuthButton(userName) { 
+         if (userName) {
+            
+            authContainer.innerHTML = `
+                <div class="relative group flex items-center space-x-4">
+                    <button class="flex items-center space-x-3 p-2 rounded-full bg-sky-600 text-white shadow-md transition duration-300">
+                        <span class="text-3xl">👤</span>
+                        <span class="hidden md:inline text-xl">${userName.split(' ')[0]}</span>
+                    </button>
+                    <div class="absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white dark:bg-gray-700 ring-1 ring-black ring-opacity-5 hidden group-hover:block transition duration-300 z-50">
+                        <button onclick="logout()" class="block w-full text-left px-4 py-2 text-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600">
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            `;
+        } else {
+            
+            authContainer.innerHTML = `
+                <button id="loginTextBtn" onclick="toggleModal('authModal', true)" class="nav-link text-lg font-normal hover:text-sky-400 text-white">
+                    Login
+                </button>
+                <button id="signupBtn" onclick="toggleModal('authModal', true, 'signup')" class="signup-btn-solid">
+                    Sign Up
+                </button>
+            `;
+        }
+    }
+    const storedUser = localStorage.getItem('currentUser');
+    if (storedUser) {
+        const user = JSON.parse(storedUser);
+        updateAuthButton(user.name);
+    } else {
+        updateAuthButton(null);
+    }
+
+  
+    
+    checkAqiBtn.disabled = true;
+
+    
+    async function populateCityDropdown() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/cities`);
+            const cities = await response.json();
+            
+            if (Array.isArray(cities)) {
+                citySelect.innerHTML = '<option value="" disabled selected>Select a City</option>'; // Keep default option
+                cities.forEach(city => {
+                    const option = document.createElement('option');
+                    option.value = city;
+                    option.textContent = city;
+                    citySelect.appendChild(option);
+                });
+            } else {
+                console.error("API did not return a list of cities.");
+            }
+        } catch (error) {
+            console.error("Could not fetch cities from backend:", error);
+            geolocationStatus.textContent = 'Error fetching cities. Ensure the Flask server is running.';
+            geolocationStatus.classList.add('text-red-500');
+            geolocationStatus.classList.remove('hidden');
+        }
+    }
+
+    
+    populateCityDropdown();
+
+    citySelect.addEventListener('change', () => {
+        checkAqiBtn.disabled = !citySelect.value;
+        geolocationStatus.classList.add('hidden'); 
+    });
+
+    
+    useLocationBtn.addEventListener('click', async () => {
+        citySelect.value = ''; 
+        checkAqiBtn.disabled = true; 
+        
+        geolocationStatus.classList.remove('hidden');
+        geolocationStatus.textContent = 'Fetching current location...';
+        
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    
+                    geolocationStatus.textContent = 'Location received. Finding nearest city...';
+                    
+                    try {
+                      
+                        const nearestResponse = await fetch(`${API_BASE_URL}/nearest-city?lat=${lat}&lon=${lon}`);
+                        const nearestData = await nearestResponse.json();
+                        
+                        if (nearestResponse.ok && nearestData.name) {
+                            const nearestCity = nearestData.name;
+                            const initialAQI = nearestData.aqi; 
+                            
+                            geolocationStatus.textContent = `Nearest city found: ${nearestCity}. Fetching forecast...`;
+                            
+                           
+                            const predictResponse = await fetch(`${PREDICT_URL}?city=${encodeURIComponent(nearestCity)}&current_aqi=${initialAQI}`);
+                            const predictData = await predictResponse.json();
+                            
+                            if (predictResponse.ok) {
+                               
+                                displayAqiResult(nearestCity, predictData);
+                                
+                                const forecastValues = predictData.forecast.map(f => f.aqi);
+                                renderForecastChart(forecastValues);
+
+                                geolocationStatus.classList.add('hidden');
+                            } else {
+                                geolocationStatus.textContent = `Error fetching prediction: ${predictData.error || 'Server error'}`;
+                                geolocationStatus.classList.remove('text-green-500');
+                                geolocationStatus.classList.add('text-red-500');
+                            }
+
+                        } else {
+                            geolocationStatus.textContent = nearestData.error || 'No supported city found nearby.';
+                            geolocationStatus.classList.remove('text-green-500');
+                            geolocationStatus.classList.add('text-red-500');
+                        }
+
+                    } catch (error) {
+                        console.error("API communication error:", error);
+                        geolocationStatus.textContent = 'Server communication error during geolocation lookup.';
+                        geolocationStatus.classList.remove('text-green-500');
+                        geolocationStatus.classList.add('text-red-500');
+                    }
+                    checkAqiBtn.disabled = false;
+                },
+                (error) => {
+                    console.error("Geolocation error:", error);
+                    geolocationStatus.textContent = `Geolocation error: ${error.message}. Please select a city manually.`;
+                    geolocationStatus.classList.remove('text-green-500');
+                    geolocationStatus.classList.add('text-red-500');
+                    checkAqiBtn.disabled = false;
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        } else {
+            geolocationStatus.textContent = 'Geolocation is not supported by your browser.';
+            geolocationStatus.classList.add('text-red-500');
+        }
+    });
+
+
+    checkAqiBtn.addEventListener('click', async () => {
+        const city = citySelect.value.trim();
+        if (!city) {
+            alert('Please select a specific city from the dropdown.');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${PREDICT_URL}?city=${encodeURIComponent(city)}`);
+            const predictData = await response.json();
+
+            if (response.ok) {
+                displayAqiResult(city, predictData);
+                const forecastValues = predictData.forecast.map(f => f.aqi);
+                renderForecastChart(forecastValues);
+            } else {
+                alert(`Prediction Error: ${predictData.error || 'Server error'}`);
+            }
+        } catch (error) {
+            alert('Could not connect to prediction server. Is the Flask app running?');
+            console.error("Fetch error:", error);
+        }
+    });
+
+    function displayAqiResult(cityName, data) {
+        const { current_aqi: aqi, aqi_source: range, pollutants, forecast } = data;
+        const { className, textColor, status } = getAqiColorClass(aqi);
+
+        const aqiCard = document.getElementById('aqiCard');
+        const parameterTable = document.getElementById('parameterTable');
+
+        aqiCard.className = `aqi-card-base rounded-3xl shadow-2xl p-14 mb-14 text-center transition-all duration-700 ease-in-out transform hover:scale-[1.01] hover:shadow-3xl ${className}`;
+        aqiCard.style.color = textColor; 
+        document.getElementById('aqiCity').textContent = cityName; 
+        document.getElementById('aqiValue').textContent = aqi;
+        document.getElementById('aqiStatus').textContent = status;
+        document.getElementById('aqiRange').textContent = `(Source: ${range})`;
+        
+        parameterTable.innerHTML = '';
+        Object.entries(pollutants).forEach(([pollutant, valueObj]) => {
+            parameterTable.innerHTML += `
+                <div class="glass-card p-10 text-center transition duration-300 hover:shadow-lg">
+                    <p class="text-6xl mb-4">${pollutantIcons[pollutant] || '?'}</p>
+                    <p class="text-4xl font-bold">${valueObj.value || valueObj}</p>
+                    <p class="text-xl opacity-80">${pollutant} ${valueObj.unit ? '(' + valueObj.unit + ')' : ''}</p>
+                </div>
+            `;
+        });
+
+        aqiResult.classList.remove('hidden');
+        aqiResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    
+    let aqiChart;
+    function renderForecastChart(data) {
+        window.lastForecastData = data; 
+        
+        const ctx = document.getElementById('aqiForecastChart').getContext('2d');
+        const getCssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        
+        const aqiColors = data.map(aqi => {
+            return getAqiColorClass(aqi).color;
+        });
+        
+        const axisColor = getCssVar('--text-color');
+        
+        const chartConfig = {
+            type: 'line',
+            data: {
+                labels: ["Today", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7"],
+                datasets: [{
+                    label: 'Predicted AQI',
+                    data: data,
+                    borderColor: htmlEl.classList.contains('dark') ? '#0ea5e9' : '#3b82f6', 
+                    backgroundColor: htmlEl.classList.contains('dark') ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.3)',
+                    tension: 0.4,
+                    pointRadius: 10, 
+                    pointBackgroundColor: aqiColors, 
+                    pointBorderColor: aqiColors,
+                    pointHoverRadius: 12, 
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: (context) => context[0].label,
+                            label: (context) => `AQI: ${context.parsed.y} (${getAqiColorClass(context.parsed.y).status})`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'AQI Value', color: axisColor, font: { size: 24, weight: 'bold' } },
+                        ticks: { color: axisColor, font: { size: 18 } },
+                        grid: { color: htmlEl.classList.contains('dark') ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)' }
+                    },
+                    x: {
+                        ticks: { color: axisColor, font: { size: 18 } },
+                        grid: { color: htmlEl.classList.contains('dark') ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)' }
+                    }
+                }
+            }
+        };
+
+        if (aqiChart) {
+            aqiChart.destroy();
+        }
+        aqiChart = new Chart(ctx, chartConfig);
+
+        const min = Math.min(...data);
+        const max = Math.max(...data);
+        const avg = Math.round(data.reduce((a, b) => a + b, 0) / data.length);
+
+        document.getElementById('minAqi').textContent = min;
+        document.getElementById('maxAqi').textContent = max;
+        document.getElementById('avgAqi').textContent = avg;
+    }
+
+    const defaultForecastData = [100, 110, 120, 115, 105, 95, 85];
+    renderForecastChart(defaultForecastData);
+
+
+    
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            if (this.getAttribute('href') === '#') return;
+            e.preventDefault();
+            const targetId = this.getAttribute('href');
+            document.querySelector(targetId).scrollIntoView({
+                behavior: 'smooth'
+            });
+        });
+    });
+</script>
+</body>
+</html>
